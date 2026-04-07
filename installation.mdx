@@ -1,0 +1,101 @@
+---
+title: "Installation"
+description: "Install and uninstall Knowledge Vault from Claude Code"
+---
+
+## Requirements
+
+Before installing, confirm you have the following:
+
+**Required**
+
+- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) v2.0+
+- `python3` — used by helper scripts to update JSON files
+
+**Optional**
+
+- `uv` — required only if you add the arXiv MCP server
+- `npx` / Node.js — required only if you add the Paper Search MCP server
+- [Obsidian](https://obsidian.md) — for browsing your vault visually
+
+## New install
+
+<Steps>
+  <Step title="Add the marketplace">
+    Register the Knowledge Vault marketplace source. This is a one-time step.
+
+    ```bash
+    /plugin marketplace add psypeal/claude-knowledge-vault
+    ```
+  </Step>
+
+  <Step title="Install the plugin">
+    ```bash
+    /plugin install knowledge-vault@claude-knowledge-vault
+    ```
+  </Step>
+
+  <Step title="Reload plugins">
+    ```bash
+    /reload-plugins
+    ```
+
+    The `/knowledge-vault:*` slash commands are now available in any Claude Code session.
+  </Step>
+</Steps>
+
+## Uninstall
+
+```bash
+/plugin uninstall knowledge-vault@claude-knowledge-vault
+```
+
+To uninstall from a specific scope, use the `/plugin` **Installed** tab — select the plugin and choose **Uninstall**.
+
+## Migrating from v1
+
+<Warning>
+  Migrating from v1 removes the skill-based natural-language commands (e.g., `vault compile`) in favor of slash commands (e.g., `/knowledge-vault:compile`). Your existing `.vault/` directories are untouched — the vault format is fully backward compatible.
+</Warning>
+
+<Steps>
+  <Step title="Remove the old skill">
+    ```bash
+    rm -rf ~/.claude/skills/knowledge-vault
+    ```
+  </Step>
+
+  <Step title="Add the marketplace and install the plugin">
+    ```bash
+    /plugin marketplace add psypeal/claude-knowledge-vault
+    ```
+
+    ```bash
+    /plugin install knowledge-vault@claude-knowledge-vault
+    ```
+
+    ```bash
+    /reload-plugins
+    ```
+  </Step>
+
+  <Step title="Verify the install">
+    Open any project that contains an existing `.vault/` directory and run:
+
+    ```bash
+    /knowledge-vault:status
+    ```
+
+    Your existing vault data is available immediately — no data migration needed.
+  </Step>
+
+  <Step title="Configure academic sources (optional)">
+    v2 adds batch academic collection via MCP servers. To enable it for an existing vault:
+
+    ```bash
+    /knowledge-vault:setup-sources
+    ```
+
+    This detects your installed MCP servers and lets you add new ones. See the [quick start](/quickstart) for a full walkthrough.
+  </Step>
+</Steps>

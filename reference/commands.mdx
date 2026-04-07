@@ -1,0 +1,232 @@
+---
+title: Command reference
+description: All /knowledge-vault:* commands with arguments and usage
+---
+
+Knowledge Vault exposes 11 slash commands in Claude Code. All commands are prefixed with `/knowledge-vault:`.
+
+| Command | Description |
+|:--------|:------------|
+| `/knowledge-vault:init` | Initialize a `.vault/` knowledge base in the current project |
+| `/knowledge-vault:ingest <source>` | Add a raw source — URL, pasted text, or file path |
+| `/knowledge-vault:collect <query>` | Batch search academic databases and selectively ingest results |
+| `/knowledge-vault:setup-sources` | Configure research MCP servers for academic collection |
+| `/knowledge-vault:compile` | Compile pending sources into wiki summaries and concept articles |
+| `/knowledge-vault:query <question>` | Ask a question grounded in your vault's knowledge |
+| `/knowledge-vault:process` | Batch: ingest all web clips + compile everything |
+| `/knowledge-vault:lint` | Run 8 health checks on the wiki |
+| `/knowledge-vault:cleanup` | Audit and actively fix article quality issues |
+| `/knowledge-vault:status` | Print a quick status summary |
+| `/knowledge-vault:agent-reset` | Clear learned retrieval patterns and start fresh |
+
+---
+
+<AccordionGroup>
+  <Accordion title="/knowledge-vault:init">
+    Initialize a knowledge vault in the current project directory.
+
+    **What it does:**
+    1. Creates the `.vault/` directory with empty structure
+    2. Appends vault instructions to `CLAUDE.md`
+    3. Interviews you about your vault's domain, source types, priorities, concept granularity, and compilation focus
+    4. Writes your answers to `.vault/preferences.md`
+    5. Suggests running `/knowledge-vault:setup-sources` to configure research databases
+
+    **Example:**
+    ```bash
+    /knowledge-vault:init
+    ```
+
+    After running, Claude will ask questions about your vault domain. You can say "skip" or "use defaults" to accept sensible defaults based on project context.
+
+    See [Vault preferences](/reference/preferences) for the full preferences format.
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:ingest <url|text|filepath>">
+    Add a single source to the vault's `raw/` directory.
+
+    **Arguments:** URL, file path, or pasted text
+
+    **What it does:**
+    1. Determines source type (URL → article/clip, MCP result → paper, pasted text → notes, file path → reads file)
+    2. For sources 1000+ words, condenses to structured extraction (abstract, key findings, methods, quantitative data) — caps raw files at ~800–1200 words
+    3. Generates a slug from the title
+    4. Writes to `raw/<slug>.md` with YAML frontmatter
+    5. Appends the entry to `wiki/index.md`
+
+    **Examples:**
+    ```bash
+    /knowledge-vault:ingest https://arxiv.org/abs/2304.01373
+    /knowledge-vault:ingest ./my-paper.pdf
+    /knowledge-vault:ingest "Pasted abstract text here..."
+    ```
+
+    <Tip>After ingesting, run `/knowledge-vault:compile` to turn raw sources into wiki articles.</Tip>
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:collect <query> [--count N] [--since YYYY] [--type TYPE]">
+    Batch search academic databases and selectively ingest results.
+
+    **Arguments:**
+    - `<query>` — search terms (required)
+    - `--count N` — max results per source (default: 10)
+    - `--since YYYY` — filter to papers from this year onward
+    - `--type TYPE` — filter by `paper`, `review`, or `meta-analysis`
+
+    **What it does:**
+    1. Reads `.vault/sources.json` for enabled research servers
+    2. Searches all enabled servers in parallel
+    3. Deduplicates results across servers by DOI and title similarity
+    4. Presents a numbered results table
+    5. You pick which to ingest: `all`, `1,3,5`, `none`, or a filter like `only 2024+`
+    6. Ingests selected papers to `raw/`
+
+    **Examples:**
+    ```bash
+    /knowledge-vault:collect transformers attention mechanisms
+    /knowledge-vault:collect tau PET imaging --since 2023
+    /knowledge-vault:collect CRISPR delivery --count 5
+    /knowledge-vault:collect meta-analysis sleep cognition --type review
+    ```
+
+    <Note>Requires at least one research server configured via `/knowledge-vault:setup-sources`.</Note>
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:setup-sources">
+    Detect installed MCP research servers and configure which ones to use for academic collection.
+
+    **What it does:**
+    1. Runs detection script to identify installed MCP servers
+    2. Shows which servers are active and which are available to add
+    3. For uninstalled servers, displays ready-to-run install commands
+    4. You approve each server — none are added without your confirmation
+    5. Writes approved configuration to `.vault/sources.json`
+
+    **Available servers:**
+
+    | Server | Type | Databases |
+    |:-------|:-----|:----------|
+    | PubMed | Built-in | PubMed, PMC |
+    | Scholar Gateway | Built-in | Broad academic literature |
+    | Consensus | HTTP MCP | Research consensus engine |
+    | arXiv | stdio MCP | arXiv preprints |
+    | Paper Search | stdio MCP | 14 databases (arXiv, PubMed, Semantic Scholar, bioRxiv, medRxiv, and more) |
+
+    ```bash
+    /knowledge-vault:setup-sources
+    ```
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:compile [source-slug]">
+    Compile pending sources into wiki summaries and concept articles.
+
+    **Arguments:** Optional source slug to compile only that source. Omit to compile all pending sources.
+
+    **What it does:**
+    1. Reads `.vault/preferences.md` to apply domain and compilation rules
+    2. Reads `.vault/raw/.manifest.json` for pending sources
+    3. **Plan phase**: reads all pending raw sources, builds a merged concept plan
+    4. **Execute phase**: writes each unique concept once across all sources; writes summaries
+    5. Marks each source as compiled in the manifest
+    6. Rebuilds `wiki/index.md`, `_backlinks.json`, and `.state.json`
+    7. Updates `.vault/agent.md` with new source signals
+
+    **Examples:**
+    ```bash
+    /knowledge-vault:compile
+    /knowledge-vault:compile my-paper-slug
+    ```
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:query <question>">
+    Ask a question grounded in vault knowledge.
+
+    **Arguments:** Your question (natural language)
+
+    **What it does:**
+    1. Reads `wiki/index.md` (if agent pre-routing is active, reads `agent.md` first)
+    2. Picks 2–4 relevant summaries or concept articles
+    3. Reads only those files; goes to `raw/` only if summaries lack detail
+    4. Answers with `[[wikilinks]]` to sources
+    5. Classifies the answer (Synthesize / Record / Skip) and optionally files it
+
+    **Example:**
+    ```bash
+    /knowledge-vault:query What is the current evidence for second-generation tau tracers?
+    ```
+
+    <Tip>Add "file it" or "save this" to your question to force the answer to be saved to `wiki/outputs/`.</Tip>
+
+    See [Querying your knowledge](/guides/querying-knowledge) and [Compounding knowledge](/guides/compounding-knowledge) for details.
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:process">
+    Batch-ingest all web clips from `Clippings/` and compile everything pending.
+
+    **What it does:**
+    1. Scans `.vault/Clippings/` for `.md` files (Obsidian Web Clipper output)
+    2. For each file: extracts title and metadata from YAML frontmatter, generates a slug, moves the file to `raw/<slug>.md` reformatting frontmatter to vault schema, and registers it in `.manifest.json`
+    3. Runs compile on all pending sources (including newly ingested clips) in a single batch pass
+
+    ```bash
+    /knowledge-vault:process
+    ```
+
+    This is the recommended command after a session of Obsidian Web Clipping.
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:lint">
+    Run 8 health checks on the wiki.
+
+    **What it does:**
+    1. Runs automated script checks (stale, missing concepts, orphaned, thin articles, duplicate aliases, agent staleness)
+    2. For vaults with 5+ concepts: Claude checks for contradictions and gap analysis
+    3. Writes a lint report to `wiki/outputs/lint-YYYY-MM-DD.md`
+    4. Prints summary: "Vault lint: X critical, Y warnings, Z suggestions"
+
+    ```bash
+    /knowledge-vault:lint
+    ```
+
+    See [Lint and cleanup](/guides/lint-and-cleanup) for the full list of checks.
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:cleanup">
+    Audit and actively fix article quality issues.
+
+    **What it does:**
+    - Restructures diary-style articles into thematic ones
+    - Splits bloated articles (3+ distinct sub-topics) into separate concept files
+    - Enriches stub articles (under 15 lines)
+    - Fixes broken `[[wikilinks]]`
+    - Rebuilds index after all fixes
+
+    ```bash
+    /knowledge-vault:cleanup
+    ```
+
+    <Note>Unlike `/knowledge-vault:lint` which only reports issues, cleanup actively rewrites files.</Note>
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:status">
+    Print a quick summary of the vault's current state.
+
+    ```bash
+    /knowledge-vault:status
+    ```
+
+    Shows total sources, compiled vs pending, concept count, last compile timestamp, and configured research servers. Useful for verifying a vault is working after migration or reinstall.
+  </Accordion>
+
+  <Accordion title="/knowledge-vault:agent-reset">
+    Clear all learned retrieval patterns from `.vault/agent.md` and start fresh.
+
+    ```bash
+    /knowledge-vault:agent-reset
+    ```
+
+    Use this when your vault's focus has shifted significantly and the agent's learned patterns are no longer relevant. The vault data (raw sources, wiki articles) is untouched — only the agent's learned patterns are cleared.
+
+    See [Smart retrieval agent](/guides/smart-agent) for details.
+  </Accordion>
+</AccordionGroup>

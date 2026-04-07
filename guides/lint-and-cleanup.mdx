@@ -1,0 +1,63 @@
+---
+title: "Lint and cleanup"
+description: "Keep your knowledge base consistent and high-quality"
+---
+
+Two commands keep your vault in good shape as it grows:
+
+- **`/knowledge-vault:lint`** — audits the wiki and reports problems without changing anything
+- **`/knowledge-vault:cleanup`** — actively fixes article quality issues
+
+<Note>
+  Lint reports. Cleanup fixes. Run lint first to understand the state of your vault, then run cleanup to address the issues it surfaces.
+</Note>
+
+## Running a lint check
+
+```bash
+/knowledge-vault:lint
+```
+
+Claude runs 8 health checks and outputs a report grouped by severity. Critical issues are listed first. Each finding includes the affected articles and a description of the problem.
+
+## The 8 lint checks
+
+| Check | What it catches | Severity |
+|:------|:----------------|:---------|
+| **Contradictions** | Conflicting claims across different sources or concept articles | Critical |
+| **Stale articles** | Concept articles not updated after new sources covering the same topic were added | Warning |
+| **Missing concepts** | A `[[wikilink]]` references a concept that has no article in `wiki/concepts/` | Warning |
+| **Orphaned articles** | A concept article exists but has no sources linked to it | Warning |
+| **Thin articles** | A concept article is under 15 lines | Suggestion |
+| **Duplicates** | Two or more concept articles cover the same topic with significant overlap | Warning |
+| **Gap analysis** | Topics implied by your sources that have no concept article yet | Suggestion |
+| **Agent staleness** | `agent.md` references concepts or sources that have since been deleted | Warning |
+
+**Critical** issues should be resolved before relying on query results — contradictions can cause Claude to give inconsistent answers.
+
+**Warning** issues affect vault quality and graph integrity but do not block queries.
+
+**Suggestion** items are opportunities to improve coverage and depth.
+
+## Active cleanup with `/knowledge-vault:cleanup`
+
+```bash
+/knowledge-vault:cleanup
+```
+
+Unlike lint, cleanup makes changes. It audits each article and actively fixes issues:
+
+- **Diary-style articles** restructured into thematic ones — articles written as a running log of source additions are rewritten around the concept itself
+- **Bloated articles** split — when a single article covers 3+ distinct sub-topics, they are separated into focused articles
+- **Stub articles** enriched — thin articles with substantive sources are expanded with content from those sources
+- **Broken `[[wikilinks]]`** resolved — links to deleted or renamed concepts are updated or removed
+
+## When to run lint and cleanup
+
+**After a large batch compile** — adding many sources at once can introduce stale articles, missing concept links, and thin stubs that weren't present before.
+
+**When the vault feels stale** — if queries start returning less useful answers, lint often surfaces the cause: contradictions from new sources conflicting with older ones, or key concepts going un-linked.
+
+**Before important queries** — running lint before a critical research query gives you confidence in the underlying knowledge graph.
+
+**Periodically as a habit** — even in active vaults, running lint every 10–15 new sources keeps small issues from accumulating.

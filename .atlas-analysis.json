@@ -1,0 +1,78 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "Knowledge Vault",
+  "projectDescription": "A Claude Code plugin that turns any project directory into a structured, LLM-powered knowledge base with batch academic collection from research databases and Obsidian-compatible browsing.",
+  "theme": "palm",
+  "primaryColor": "#94cb04",
+  "lightColor": "#545454",
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "quickstart",
+              "installation"
+            ]
+          },
+          {
+            "group": "Core Workflows",
+            "pages": [
+              "guides/collecting-sources",
+              "guides/compiling-wiki",
+              "guides/querying-knowledge",
+              "guides/obsidian-browsing"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "guides/compounding-knowledge",
+              "guides/smart-agent",
+              "guides/lint-and-cleanup",
+              "guides/custom-mcp-servers"
+            ]
+          },
+          {
+            "group": "Reference",
+            "pages": [
+              "reference/commands",
+              "reference/vault-structure",
+              "reference/preferences",
+              "reference/sources-config",
+              "reference/migration"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Batch academic collection from PubMed, arXiv, Scholar Gateway, Consensus, and 14+ databases via MCP",
+    "Automated wiki compilation with cross-referenced concept articles",
+    "3-tier query routing for efficient grounded answers",
+    "Compounding knowledge graph that grows smarter with each query",
+    "Self-improving retrieval agent that learns query patterns",
+    "8-check lint system to keep the knowledge base consistent",
+    "Obsidian-compatible vault for visual graph browsing",
+    "Web Clipper integration for browser-to-vault clipping",
+    "Zero-config plugin install with no dependencies or API keys required"
+  ],
+  "publicApiSurface": [
+    "/knowledge-vault:init",
+    "/knowledge-vault:ingest <url|text|filepath>",
+    "/knowledge-vault:collect <query> [--count N] [--since YYYY] [--type TYPE]",
+    "/knowledge-vault:setup-sources",
+    "/knowledge-vault:compile [source-slug]",
+    "/knowledge-vault:query <question>",
+    "/knowledge-vault:process",
+    "/knowledge-vault:lint",
+    "/knowledge-vault:cleanup",
+    "/knowledge-vault:status",
+    "/knowledge-vault:agent-reset"
+  ]
+}

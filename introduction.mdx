@@ -1,0 +1,87 @@
+---
+title: "Introduction"
+description: "What Knowledge Vault is and why you'd use it"
+---
+
+Knowledge Vault is a [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugin that turns any project directory into a structured, LLM-powered knowledge base. It connects to academic research databases, compiles a navigable wiki, and lets you query your accumulated knowledge with grounded, source-backed answers.
+
+Claude maintains all wiki content. You collect, query, and browse — never edit directly.
+
+## Who it's for
+
+Knowledge Vault is built for anyone who needs to accumulate and reason over a body of sources:
+
+- **Researchers** building a literature base for a paper or lab project
+- **Developers** tracking documentation, RFCs, and design decisions across a codebase
+- **Knowledge workers** who clip, annotate, and synthesize information over time
+
+## Core workflow
+
+```
+Collect from academic databases  →  Compile wiki  →  Query with grounded answers  →  Browse in Obsidian
+```
+
+1. **Collect** — Search PubMed, arXiv, Consensus, Scholar Gateway, and Paper Search in parallel. Cherry-pick which results to ingest.
+2. **Compile** — Claude reads every raw source and builds a structured wiki: concept articles, summaries, and a master index.
+3. **Query** — Ask questions grounded in your vault. Substantial answers are automatically filed back into the wiki, making the knowledge base stronger over time.
+4. **Browse** — Open `.vault/` as an Obsidian vault to explore the concept graph, backlinks, and full-text search.
+
+## Features
+
+<CardGroup cols={2}>
+  <Card title="Batch academic collection" icon="magnifying-glass">
+    Search 5 research servers in parallel — PubMed, arXiv, Scholar Gateway, Consensus, and Paper Search (14 databases). Select which results to ingest from a single numbered table.
+  </Card>
+  <Card title="Structured wiki" icon="book">
+    Claude compiles ingested sources into concept articles, per-source summaries, and a master index. Every article follows a strict, factual writing standard.
+  </Card>
+  <Card title="Compounding knowledge" icon="arrows-rotate">
+    Queries that synthesize across sources are automatically filed back into the wiki and linked in the concept graph. The vault gets more useful the more you use it.
+  </Card>
+  <Card title="Smart retrieval agent" icon="bolt">
+    A self-improving agent learns which articles answer which question types, reducing token cost per query by up to 3,450 tokens as the vault grows.
+  </Card>
+  <Card title="Personalized preferences" icon="sliders">
+    During initialization, Claude interviews you about your domain, source priorities, and compilation style. Every subsequent operation reads your preferences.
+  </Card>
+  <Card title="Obsidian frontend" icon="eye">
+    Open `.vault/` in Obsidian with zero configuration. Use graph view, backlinks, full-text search, tags, and the Web Clipper integration.
+  </Card>
+</CardGroup>
+
+## How it compares
+
+| | **Knowledge Vault v2** | **agno-agi/pal** |
+|:---|:---|:---|
+| **Runtime** | Claude Code plugin (your terminal) | FastAPI + Docker |
+| **Storage** | Markdown + JSON | PostgreSQL + files |
+| **Setup** | One plugin install command | Docker Compose + API keys |
+| **Scope** | Per-project | Global personal agent |
+| **Dependencies** | None (optional: `uv`, `npx` for MCP servers) | PostgreSQL, OpenAI API |
+| **Academic search** | 5 MCP servers, elastic config | Custom API integrations |
+| **Invocation** | `/knowledge-vault:*` slash commands | Chat interface |
+| **Browsing** | Obsidian | Custom web UI |
+
+## Requirements
+
+<Note>
+**Required**
+- [Claude Code](https://docs.anthropic.com/en/docs/claude-code) v2.0+
+- `python3` (for JSON updates in helper scripts)
+
+**Optional**
+- `uv` — required only if you add the arXiv MCP server
+- `npx` / Node.js — required only if you add the Paper Search MCP server
+- [Obsidian](https://obsidian.md) — for browsing the vault visually
+</Note>
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quick start" icon="rocket" href="/quickstart">
+    Get your first vault running in five minutes.
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Install the plugin, or migrate from v1.
+  </Card>
+</CardGroup>

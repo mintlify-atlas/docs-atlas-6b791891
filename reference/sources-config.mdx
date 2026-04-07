@@ -1,0 +1,223 @@
+---
+title: Sources configuration
+description: Configure which research MCP servers are used for /knowledge-vault:collect
+---
+
+`.vault/sources.json` tracks which MCP research servers are configured for your vault. It is created automatically by `/knowledge-vault:init` (empty) and populated by `/knowledge-vault:setup-sources`.
+
+## Recommended setup
+
+Use `/knowledge-vault:setup-sources` to configure sources interactively — it detects what you already have and shows ready-to-run install commands for the rest. Editing `sources.json` manually is supported but optional.
+
+```bash
+/knowledge-vault:setup-sources
+```
+
+## File format
+
+```json .vault/sources.json
+{
+  "version": 1,
+  "configured_sources": [
+    {
+      "id": "pubmed-builtin",
+      "name": "PubMed (Claude.ai)",
+      "type": "builtin",
+      "status": "active",
+      "added": "2026-04-03T14:00:00Z",
+      "add_command": null,
+      "api_key_required": false,
+      "notes": null
+    }
+  ],
+  "last_configured": "2026-04-03T14:00:00Z"
+}
+```
+
+## Fields
+
+<ParamField path="version" type="number" required>
+  Schema version. Currently always `1`.
+</ParamField>
+
+<ParamField path="configured_sources" type="array" required>
+  Array of configured research server entries.
+</ParamField>
+
+<ParamField path="configured_sources[].id" type="string" required>
+  Unique server identifier (e.g. `pubmed-builtin`, `consensus`, `arxiv-mcp-server`). Must match the name used in `claude mcp add`.
+</ParamField>
+
+<ParamField path="configured_sources[].name" type="string" required>
+  Human-readable name shown in collect results and status output (e.g. `PubMed (Claude.ai)`).
+</ParamField>
+
+<ParamField path="configured_sources[].type" type="string" required>
+  Server transport type. One of `builtin`, `stdio`, or `http`.
+</ParamField>
+
+<ParamField path="configured_sources[].status" type="string" required>
+  Current status. One of `active`, `inactive`, or `error`.
+
+  | Value | Meaning |
+  |:------|:--------|
+  | `active` | Server is configured and available for searches |
+  | `inactive` | Server was configured but has been disabled |
+  | `error` | Server configuration exists but the server is not responding or has been removed |
+</ParamField>
+
+<ParamField path="configured_sources[].added" type="string" required>
+  ISO 8601 UTC timestamp of when this server was configured.
+</ParamField>
+
+<ParamField path="configured_sources[].add_command" type="string">
+  The `claude mcp add` command used to install this server. `null` for built-in servers.
+</ParamField>
+
+<ParamField path="configured_sources[].api_key_required" type="boolean" required>
+  Whether an API key is needed for this server.
+</ParamField>
+
+<ParamField path="configured_sources[].notes" type="string">
+  Optional notes about requirements or configuration (e.g. `requires uv`, `Node.js needed`). `null` if none.
+</ParamField>
+
+<ParamField path="last_configured" type="string">
+  ISO 8601 UTC timestamp of the last `/knowledge-vault:setup-sources` run. `null` if never run.
+</ParamField>
+
+## Empty state
+
+Created by `/knowledge-vault:init`:
+
+```json
+{
+  "version": 1,
+  "configured_sources": [],
+  "last_configured": null
+}
+```
+
+## Pre-configured servers
+
+These are the five servers Knowledge Vault supports out of the box, with their correct IDs and setup commands:
+
+<AccordionGroup>
+  <Accordion title="PubMed (built-in)">
+    No setup needed — available in Claude.ai automatically.
+
+    ```json
+    {
+      "id": "pubmed-builtin",
+      "name": "PubMed (Claude.ai)",
+      "type": "builtin",
+      "status": "active",
+      "added": "2026-04-03T14:00:00Z",
+      "add_command": null,
+      "api_key_required": false,
+      "notes": null
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Scholar Gateway (built-in)">
+    No setup needed — available in Claude.ai automatically.
+
+    ```json
+    {
+      "id": "scholar-gateway",
+      "name": "Scholar Gateway (Claude.ai)",
+      "type": "builtin",
+      "status": "active",
+      "added": "2026-04-03T14:00:00Z",
+      "add_command": null,
+      "api_key_required": false,
+      "notes": null
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Consensus (HTTP MCP)">
+    ```bash
+    claude mcp add --transport http consensus https://mcp.consensus.app/mcp
+    ```
+
+    ```json
+    {
+      "id": "consensus",
+      "name": "Consensus",
+      "type": "http",
+      "status": "active",
+      "added": "2026-04-03T14:05:00Z",
+      "add_command": "claude mcp add --transport http consensus https://mcp.consensus.app/mcp",
+      "api_key_required": false,
+      "notes": null
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="arXiv (stdio MCP)">
+    Requires `uv` (Python package manager).
+
+    ```bash
+    claude mcp add arxiv-mcp-server -- uvx arxiv-mcp-server --storage-path .vault/raw/arxiv-papers
+    ```
+
+    ```json
+    {
+      "id": "arxiv-mcp-server",
+      "name": "arXiv",
+      "type": "stdio",
+      "status": "active",
+      "added": "2026-04-03T14:05:00Z",
+      "add_command": "claude mcp add arxiv-mcp-server -- uvx arxiv-mcp-server --storage-path .vault/raw/arxiv-papers",
+      "api_key_required": false,
+      "notes": "requires uv (Python package manager)"
+    }
+    ```
+  </Accordion>
+
+  <Accordion title="Paper Search (stdio MCP)">
+    Searches 14 databases: arXiv, PubMed, Semantic Scholar, bioRxiv, medRxiv, Crossref, CORE, OpenAlex, DOAJ, Europe PMC, Internet Archive Scholar, Fatcat, BASE, DBLP.
+
+    Requires `npx` / Node.js.
+
+    ```bash
+    claude mcp add paper-search -- npx -y paper-search-mcp-nodejs
+    ```
+
+    ```json
+    {
+      "id": "paper-search",
+      "name": "Paper Search",
+      "type": "stdio",
+      "status": "active",
+      "added": "2026-04-03T14:05:00Z",
+      "add_command": "claude mcp add paper-search -- npx -y paper-search-mcp-nodejs",
+      "api_key_required": false,
+      "notes": "Node.js / npx required"
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Adding a custom server
+
+Any MCP server can be registered as a research source. See [Custom MCP servers](/guides/custom-mcp-servers) for the full guide.
+
+## Disabling a server
+
+Set `"status": "inactive"` to exclude a server from searches without removing its configuration:
+
+```json
+{
+  "id": "arxiv-mcp-server",
+  "name": "arXiv",
+  "type": "stdio",
+  "status": "inactive",
+  "added": "2026-04-03T14:05:00Z",
+  "add_command": "claude mcp add arxiv-mcp-server -- uvx arxiv-mcp-server --storage-path .vault/raw/arxiv-papers",
+  "api_key_required": false,
+  "notes": "requires uv (Python package manager)"
+}
+```

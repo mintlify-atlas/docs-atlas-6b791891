@@ -1,0 +1,94 @@
+---
+title: "Compounding knowledge"
+description: "How queries strengthen your knowledge graph over time"
+---
+
+Every `/knowledge-vault:query` can do more than return an answer — it can enrich your concept graph. Claude automatically classifies each answer and decides whether it's worth filing and whether it reveals a new relationship between concepts.
+
+Over time, asking deep, multi-source questions builds a denser graph where concepts link to each other with evidence-backed connections.
+
+## How classification works
+
+Before filing anything, Claude runs a deduplication check. If an existing output already covers the same question or connection, it references that output instead of creating a duplicate.
+
+For new answers, Claude classifies the result into one of three tiers:
+
+```text
+/knowledge-vault:query
+        │
+        ▼
+  Compose answer
+  from vault sources
+        │
+        ▼
+  Dedup check: already answered?
+   ├── yes ──► Reference existing output (nothing filed)
+   └── no  ──► Classify
+                 ├── 2+ sources, new relationship ──► Synthesize
+                 ├── 200+ words or 3+ concepts    ──► Record
+                 └── single source / simple lookup ──► Skip
+```
+
+<Tabs>
+  <Tab title="Synthesize">
+    **When:** The answer connects 2 or more sources and reveals a relationship not already in the concept graph.
+
+    **What happens:** Claude files the answer to `wiki/outputs/` and updates the `related` fields on both concepts — creating a bidirectional link in the graph.
+
+    **Example:** A query about tau tracer generations draws from two independent papers. Claude links `tau-tracers` ↔ `tau-pet-imaging` in both concept articles and files the synthesis output.
+
+    Synthesize is the most valuable classification. Each Synthesize query strengthens the graph with a new, evidence-backed connection.
+  </Tab>
+  <Tab title="Record">
+    **When:** The answer is substantial — 200+ words or touches 3+ concepts — but does not reveal a new relationship between them.
+
+    **What happens:** Claude files the answer to `wiki/outputs/` for future reference. The concept graph is not updated.
+
+    **Example:** "Summarize what we know about subcortical tau" produces a detailed summary, but all the concepts involved are already linked. The output is filed as a reference but no graph changes are made.
+
+    Record answers are still useful — they accumulate in `wiki/outputs/` and surface during future queries on the same topics.
+  </Tab>
+  <Tab title="Skip">
+    **When:** The answer is a simple factual lookup, a single-source answer, or a question already answered by a previous output.
+
+    **What happens:** Claude answers inline. Nothing is filed.
+
+    **Example:** "Which sources mention amyloid?" — a quick scan of the index. There is no analysis worth preserving and no new connection to record.
+
+    Skip keeps the vault clean. Shallow lookups pass through without adding noise to the graph or outputs folder.
+  </Tab>
+</Tabs>
+
+## Connection strength
+
+Not all relationships discovered by Synthesize queries are equal. Claude rates each new connection before adding it to the concept graph:
+
+| Strength | Criteria | Graph impact |
+|:---------|:---------|:-------------|
+| **Strong** | 2+ independent sources with direct evidence | Added to concept graph |
+| **Moderate** | 1 source with clear evidence | Added to concept graph with a note |
+| **Weak** | Logically inferred but not directly stated in sources | Recorded in `wiki/outputs/` only — not added to the graph until confirmed by a future source |
+
+Weak connections are quarantined in outputs until a future query provides direct evidence. This prevents speculative links from polluting the graph.
+
+## Safeguards
+
+Three mechanisms keep the concept graph clean as it grows:
+
+**Deduplication:** Before filing any output, Claude checks `wiki/outputs/` for an existing answer that covers the same question or connection. If one exists, it is referenced rather than duplicated.
+
+**Weak connection quarantine:** Connections rated Weak stay in `wiki/outputs/` only. They are not written to concept `related` fields until a subsequent source confirms them directly.
+
+<Note>
+  Each concept has a hard cap of 8 `related` entries. Once a concept reaches the cap, a new Strong connection can only be added by replacing the weakest existing one. This keeps each concept focused and prevents the graph from becoming an undifferentiated mesh.
+</Note>
+
+## Building the graph intentionally
+
+The classification tier is driven by the question you ask. To trigger Synthesize, ask questions that require Claude to draw on multiple sources and synthesize a relationship:
+
+- Questions that compare across sources (*"How do first- and second-generation tau tracers differ in off-target binding?"*)
+- Questions that look for mechanisms spanning concepts (*"What explains the correlation between amyloid load and tau spread?"*)
+- Questions that bridge two distinct parts of your vault (*"How does longitudinal imaging methodology relate to tau staging?"*)
+
+Simple factual lookups — even useful ones — will classify as Skip or Record. Reserve those for when you need the answer, not when you want to grow the graph.

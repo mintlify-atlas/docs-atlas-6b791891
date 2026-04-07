@@ -1,0 +1,92 @@
+---
+title: Vault preferences
+description: How to configure your vault's domain, source priorities, and compilation behavior
+---
+
+`.vault/preferences.md` is the configuration file that tells Claude how to operate your specific vault. Claude reads it at the start of every vault operation — it shapes how sources are summarized, which concepts are extracted, and how queries are answered.
+
+## How it's generated
+
+When you run `/knowledge-vault:init`, Claude interviews you with five questions. You can answer each one or say "skip" / "use defaults" to accept sensible values inferred from project context.
+
+<Steps>
+  <Step title="Domain">
+    **"What domain is this vault for?"**
+
+    Examples: `ML research`, `biomedical science — neuroimaging`, `web development`, `general`
+  </Step>
+  <Step title="Source types">
+    **"What sources will you mainly use?"**
+
+    Examples: `papers, review articles, meeting notes`, `blog posts and documentation`, `PubMed papers and preprints`
+  </Step>
+  <Step title="Priority rules">
+    **"Any priority for sources?"**
+
+    Examples: `peer-reviewed > preprints > blog posts`, `recent over old`, `prioritize longitudinal studies`
+  </Step>
+  <Step title="Concept granularity">
+    **"How granular should concepts be?"**
+
+    Options: `broad`, `balanced`, `granular`
+  </Step>
+  <Step title="Compilation focus">
+    **"Any special instructions for summarization?"**
+
+    Examples: `always extract methodology and sample size`, `focus on clinical relevance`, `note statistical methods used`
+  </Step>
+</Steps>
+
+## File format
+
+```yaml preferences.md
+---
+title: Vault Preferences
+updated: "2024-01-15T10:00:00Z"
+---
+
+## Domain
+Neuroimaging and neurodegeneration research
+
+## Source Priority
+1. Peer-reviewed journal articles
+2. Preprints (arXiv, bioRxiv)
+3. Review articles and meta-analyses
+4. Conference papers
+
+## Concept Granularity
+Balanced — not too broad, not too narrow
+
+## Compilation Focus
+Always extract methodology and sample size. Note statistical methods used.
+Prioritize longitudinal studies over cross-sectional.
+
+## Custom Rules
+Flag contradictions between sources explicitly.
+Group findings by Braak stage where relevant.
+```
+
+## Editing manually
+
+<Tip>
+  You can edit `preferences.md` at any time with a text editor. Claude picks up the latest version at the start of the next vault operation — no need to re-run `/knowledge-vault:init`.
+</Tip>
+
+Add a `## Custom Rules` section for any instructions that don't fit the standard categories. Examples:
+
+```markdown
+## Custom Rules
+- Always extract sample size and p-values as a bullet list
+- Flag any source older than 5 years as potentially outdated
+- Use British English spelling in all articles
+- When a concept has > 3 sources, create a dedicated sub-concept for methodology
+```
+
+## Effect on vault operations
+
+| Operation | How preferences are applied |
+|:----------|:---------------------------|
+| `/knowledge-vault:compile` | Shapes summary length, concept granularity, what to extract |
+| `/knowledge-vault:query` | Influences answer depth and which sources are prioritized |
+| `/knowledge-vault:collect` | Source priority ordering in the results table |
+| `/knowledge-vault:lint` | Gap analysis uses domain knowledge to suggest missing topics |

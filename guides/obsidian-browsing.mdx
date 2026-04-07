@@ -1,0 +1,73 @@
+---
+title: "Browsing in Obsidian"
+description: "Open your vault in Obsidian for visual graph browsing and full-text search"
+---
+
+The `.vault/` directory is a valid Obsidian vault out of the box. Open it in [Obsidian](https://obsidian.md) to get a visual graph of your knowledge, full-text search, backlinks, and the web clipper integration — zero configuration needed.
+
+## Setup
+
+In Obsidian, choose **Open folder as vault** and select your project's `.vault/` directory. That's it. Obsidian reads the YAML frontmatter and `[[wikilinks]]` already written by Knowledge Vault.
+
+## Features
+
+| Feature | What it gives you |
+|:--------|:-----------------|
+| **Graph View** | Visual map of concept connections via `[[wikilinks]]` |
+| **Backlinks** | Every article that references a given concept |
+| **Search** | Full-text search across all summaries, concepts, and outputs |
+| **Tags** | Browse sources by YAML `tags` fields via the tag panel |
+| **Web Clipper** | Clip from browser → auto-lands in `Clippings/` → `/knowledge-vault:process` |
+
+## Web Clipper workflow
+
+Install the [Obsidian Web Clipper](https://obsidian.md/clipper) browser extension and point it at your `.vault/` directory. Clipped pages land automatically in `.vault/Clippings/`.
+
+When you are ready to ingest them:
+
+```bash
+/knowledge-vault:process
+```
+
+This reads every file in `Clippings/`, ingests them as vault sources, and compiles all pending sources in a single batch pass.
+
+```
+Processed 4 clippings, compiled 4 sources, extracted 11 new concepts.
+```
+
+See [Collecting sources](/guides/collecting-sources) for more on the `/knowledge-vault:process` command.
+
+## Graph View tips
+
+<Tip>
+  Use the Graph View to discover unexpected connections between concepts. Concepts that are linked in multiple compiled articles appear with stronger edges — these often reveal non-obvious relationships across your sources.
+</Tip>
+
+Connections appear in the graph when concept articles use `[[wikilinks]]`. The more sources that reference a concept, the more connections it has. Compilation strengthens the graph — after each `/knowledge-vault:compile` run, revisiting Graph View often reveals new clusters.
+
+Zoom into a concept node to see its immediate neighbors. Click through to the article to read the `related` list and backlinks panel side by side.
+
+## Tags and metadata
+
+Every ingested source has YAML frontmatter with `type`, `date`, and `tags` fields. These are browsable from the Obsidian tag panel, letting you filter across all sources without querying.
+
+Example frontmatter on a raw source:
+
+```yaml
+---
+title: "Longitudinal tau accumulation in subcortical regions"
+type: paper
+ingested: "2023-09-15T10:00:00Z"
+tags: [tau, neurodegeneration, longitudinal]
+source: https://doi.org/10.1234/example
+compiled: true
+---
+```
+
+## Read-only guideline
+
+<Note>
+  The vault is maintained by Claude. Editing concept articles or summaries directly in Obsidian may cause inconsistencies between article content, `[[wikilinks]]`, and the `wiki/index.md` routing index. If you notice inconsistencies, run `/knowledge-vault:cleanup` to audit and repair the full wiki in one pass.
+</Note>
+
+Browsing, searching, and reading in Obsidian are safe. Adding your own notes in a separate folder outside `wiki/` is also fine — Knowledge Vault only writes to `raw/`, `wiki/`, and `.vault/` system files.

@@ -1,0 +1,105 @@
+---
+title: "Custom MCP servers"
+description: "Add any MCP server as a research source for /knowledge-vault:collect"
+---
+
+`/knowledge-vault:collect` searches all configured research servers in parallel. Beyond the 5 pre-configured servers, you can register any MCP server as a source — internal databases, proprietary APIs, or specialist research tools.
+
+Adding a custom server takes two steps.
+
+<Steps>
+  <Step title="Add the server to Claude Code">
+    Register the server with `claude mcp add`. The command format depends on whether the server communicates over stdio or HTTP.
+
+    **stdio server** (most npm and Python packages):
+
+    ```bash
+    claude mcp add my-server -- npx -y my-mcp-package
+    ```
+
+    **HTTP server:**
+
+    ```bash
+    claude mcp add --transport http my-server https://example.com/mcp
+    ```
+
+    Replace `my-server` with a short identifier you choose — you will use this same ID in the next step.
+  </Step>
+  <Step title="Register it in sources.json">
+    Open `.vault/sources.json` and add an entry for your server:
+
+    ```json
+    {
+      "id": "my-server",
+      "name": "My Custom Server",
+      "type": "stdio",
+      "enabled": true,
+      "tools": ["mcp__my-server__search"]
+    }
+    ```
+
+    Once saved, `/knowledge-vault:collect` will include your server in every batch search alongside the built-in ones.
+
+    <Warning>
+      The `tools` array must contain the exact tool names that the MCP server exposes. If the names don't match, the server will silently fail to be called during collection. Verify the tool names by checking the server's documentation or running `/mcp` in Claude Code to inspect registered tools.
+    </Warning>
+  </Step>
+</Steps>
+
+## Understanding the sources.json fields
+
+| Field | Description |
+|:------|:------------|
+| `id` | The server identifier used with `claude mcp add`. Must match exactly. |
+| `name` | Human-readable label shown in collect results and status output. |
+| `type` | `"stdio"` or `"http"` — must match how the server was registered. |
+| `enabled` | `true` to include in searches, `false` to disable without removing the entry. |
+| `tools` | Array of tool names to call when collecting. Usually one tool (a search function). |
+
+## Tool naming convention
+
+<Tip>
+  MCP tools follow the pattern `mcp__<server-id>__<tool-name>`. For a server registered as `my-server` with a tool called `search`, the full tool name is `mcp__my-server__search`. Run `/mcp` in Claude Code to list all registered servers and their tools.
+</Tip>
+
+## Pre-configured servers for reference
+
+These 5 servers are pre-configured and can be enabled via `/knowledge-vault:setup-sources`. Their tool names follow the same `mcp__<id>__<tool>` convention:
+
+| Server | ID | Key tool names |
+|:-------|:---|:--------------|
+| **PubMed** | `pubmed-builtin` | `mcp__claude_ai_PubMed__search_articles`, `mcp__claude_ai_PubMed__get_article_metadata` |
+| **Scholar Gateway** | `scholar-gateway` | `mcp__claude_ai_Scholar_Gateway__semanticSearch` |
+| **Consensus** | `consensus` | `mcp__consensus__search` |
+| **arXiv** | `arxiv-mcp-server` | `mcp__arxiv-mcp-server__search_papers` |
+| **Paper Search** | `paper-search` | Run `/mcp` in Claude Code after installing to see exact tool names |
+
+## Disabling a server
+
+To temporarily exclude a server from searches without removing its configuration, set `"enabled": false` in `sources.json`:
+
+```json
+{
+  "id": "my-server",
+  "name": "My Custom Server",
+  "type": "stdio",
+  "enabled": false,
+  "tools": ["mcp__my-server__search"]
+}
+```
+
+Set it back to `true` to re-enable it.
+
+## Testing your configuration
+
+After registering the server, run a collect query:
+
+```bash
+/knowledge-vault:collect test query
+```
+
+Your custom server should appear as a column in the results table alongside the built-in sources. If it does not appear, check that:
+
+1. The `id` in `sources.json` matches the name used in `claude mcp add`
+2. The tool names in the `tools` array match what the server actually exposes
+3. The server is running and accessible (for HTTP servers)

@@ -1,0 +1,147 @@
+---
+title: "Collecting sources"
+description: "Batch search academic databases and ingest sources into your vault"
+---
+
+There are two ways to get sources into your vault:
+
+- **`/knowledge-vault:collect`** — batch-searches academic databases in parallel and lets you pick which results to ingest
+- **`/knowledge-vault:ingest`** — adds a single source by URL, file path, or pasted text
+
+## Academic collection with `/knowledge-vault:collect`
+
+`/knowledge-vault:collect` runs your query across all enabled research servers simultaneously, deduplicates results by DOI and title similarity, and presents a numbered table for you to review before anything is ingested.
+
+**Syntax:**
+
+```bash
+/knowledge-vault:collect <query> [--since YYYY] [--count N] [--type TYPE]
+```
+
+**Examples:**
+
+```bash
+/knowledge-vault:collect transformers attention mechanisms          # basic search
+/knowledge-vault:collect tau PET imaging --since 2023              # papers from 2023 onward
+/knowledge-vault:collect CRISPR delivery --count 5                 # max 5 results per source
+/knowledge-vault:collect meta-analysis sleep cognition --type review  # filter by type
+```
+
+After searching, Claude presents a numbered results table:
+
+```
+| # | Title                                         | Source    | Date | Type    | DOI/URL          |
+|---|-----------------------------------------------|-----------|------|---------|------------------|
+| 1 | Tau PET imaging in early Alzheimer's disease   | PubMed    | 2024 | paper   | doi:10.1234/...  |
+| 2 | Longitudinal tau accumulation in subcortical...| Consensus | 2023 | paper   | doi:10.5678/...  |
+| 3 | Second-generation tau tracers: a review        | arXiv     | 2024 | review  | arxiv:2401.0001  |
+
+Which to ingest? (all / 1,3 / none)
+```
+
+You then choose which results to ingest:
+
+<Tip>
+  Selection options are flexible. You can enter `all`, a comma-separated list like `1,3,5`, `none` to cancel, or a filter like `only 2024+` or `only reviews`. Claude will apply the filter to your selections before ingesting.
+</Tip>
+
+Selected papers are written to `raw/` with full metadata, abstract, and available text. Deduplication runs across all sources — if the same paper appears in PubMed and Consensus, you only see it once.
+
+## Setting up research sources
+
+Before using `/knowledge-vault:collect`, configure which databases to search with `/knowledge-vault:setup-sources`. It detects what you already have and shows what else is available.
+
+```
+Detected:
+  PubMed (Claude.ai built-in)          active
+  Scholar Gateway (Claude.ai built-in) active
+
+Available to add:
+  Consensus     claude mcp add --transport http consensus https://mcp.consensus.app/mcp
+  arXiv         claude mcp add arxiv-mcp-server -- uvx arxiv-mcp-server ...
+  Paper Search  claude mcp add paper-search -- npx -y paper-search-mcp-nodejs
+
+Which servers would you like to add?
+```
+
+No server is added without your approval. The configuration is saved to `.vault/sources.json`.
+
+**Supported servers:**
+
+| Server | Type | Databases covered |
+|:-------|:-----|:------------------|
+| **PubMed** | Claude.ai built-in (no setup) | PubMed, PMC |
+| **Scholar Gateway** | Claude.ai built-in (no setup) | Broad academic literature |
+| **Consensus** | HTTP MCP | Research consensus engine |
+| **arXiv** | stdio MCP | arXiv preprints |
+| **Paper Search** | stdio MCP | 14 databases: arXiv, PubMed, Semantic Scholar, bioRxiv, medRxiv, Crossref, CORE, OpenAlex, DOAJ, Europe PMC, Internet Archive Scholar, Fatcat, BASE, DBLP |
+
+<AccordionGroup>
+  <Accordion title="Consensus">
+    ```bash
+    claude mcp add --transport http consensus https://mcp.consensus.app/mcp
+    ```
+  </Accordion>
+  <Accordion title="arXiv">
+    ```bash
+    claude mcp add arxiv-mcp-server -- uvx arxiv-mcp-server --storage-path .vault/raw/arxiv-papers
+    ```
+
+    Requires `uv`. Downloaded PDFs are stored at `.vault/raw/arxiv-papers/`.
+  </Accordion>
+  <Accordion title="Paper Search">
+    ```bash
+    claude mcp add paper-search -- npx -y paper-search-mcp-nodejs
+    ```
+
+    Requires Node.js / `npx`. Covers 14 databases in one query.
+  </Accordion>
+  <Accordion title="Custom MCP server">
+    You can register any MCP server as a research source. Add the server with `claude mcp add`, then add an entry to `.vault/sources.json`:
+
+    ```json
+    {
+      "id": "my-server",
+      "name": "My Custom Server",
+      "type": "stdio",
+      "enabled": true,
+      "tools": ["mcp__my-server__search"]
+    }
+    ```
+
+    Once registered, `/knowledge-vault:collect` includes it in every batch search.
+  </Accordion>
+</AccordionGroup>
+
+## Ingesting individual sources with `/knowledge-vault:ingest`
+
+For sources you already have — a URL, a file, or copied text — use `/knowledge-vault:ingest` directly:
+
+```bash
+/knowledge-vault:ingest https://example.com/paper
+/knowledge-vault:ingest ~/Downloads/my-paper.pdf
+/knowledge-vault:ingest  # then paste text directly
+```
+
+**Accepted inputs:**
+
+- **URL** — fetched and stored as `type: clip` or `type: article`
+- **File path** — read from disk; type inferred from content
+- **Pasted text** — stored as `type: notes`
+- **MCP tool output** — accepted directly from a tool result
+
+For sources longer than 1,000 words (URLs, MCP results, long pastes), Claude produces a structured extraction instead of storing the full text — capturing abstract, key findings, methods, and quantitative data in roughly 800–1,200 words. The original URL is preserved in the `source:` field so the full text can always be re-fetched if needed.
+
+## Batch processing web clips with `/knowledge-vault:process`
+
+If you use the [Obsidian Web Clipper](https://obsidian.md/clipper), clipped pages land automatically in `.vault/Clippings/` as `.md` files. Run `/knowledge-vault:process` to ingest all pending clips and compile them in a single batch pass:
+
+```bash
+/knowledge-vault:process
+```
+
+```
+Processed 4 clippings, compiled 4 sources, extracted 11 new concepts.
+```
+
+The command reads each clip's YAML frontmatter (Obsidian Web Clipper format), moves it to `raw/`, and then batch-compiles everything in one pass. See [Browsing in Obsidian](/guides/obsidian-browsing) for more on the web clipper workflow.

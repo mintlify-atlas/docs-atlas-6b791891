@@ -1,0 +1,95 @@
+---
+title: "Smart retrieval agent"
+description: "How agent.md learns your query patterns and reduces token cost"
+---
+
+`.vault/agent.md` is a self-improving retrieval file that Claude maintains automatically. It tracks which concepts, sources, and question types have been most useful in past queries — so that on each new query, Claude can jump directly to the 2–3 most relevant articles instead of scanning the full index.
+
+The agent file is advisory only. It never overrides `wiki/index.md` — it only changes which articles Claude reads first.
+
+## What it learns
+
+The agent file is divided into four bounded sections. Each section has a hard maximum to prevent it from growing unbounded.
+
+<AccordionGroup>
+  <Accordion title="Concept Clusters (max 8)">
+    Groups of concepts that are frequently queried together.
+
+    When Claude notices that queries about `tau-tracers` consistently also pull in `tau-pet-imaging` and `braak-staging`, it records these as a cluster. On future queries touching any one concept in the cluster, Claude pre-loads the others.
+
+    The 8-cluster cap keeps the agent focused on the most meaningful groupings. Rarely co-queried concepts are not promoted to a cluster.
+  </Accordion>
+  <Accordion title="Query Patterns (max 10)">
+    Maps question types to the specific articles that have answered them well.
+
+    For example: questions of the form "how do X and Y differ" consistently resolve via `summaries/source-a.md` and `concepts/tau-tracers.md`. The agent records this mapping. On the next question of that type, Claude reads those articles first.
+
+    Patterns are updated after queries where the final answer drew heavily from specific articles. Patterns that stop being useful decay over time.
+  </Accordion>
+  <Accordion title="Source Signals (max 15)">
+    Which raw sources are most frequently useful and for what topics.
+
+    If `raw/paper-2024-mk6240.md` repeatedly surfaces in queries about second-generation tracers, the agent records it as a high-signal source for that topic. Claude reads it early on relevant queries rather than discovering it via the index.
+
+    The 15-source cap means only the most consistently useful sources are tracked directly. Lower-signal sources are still reachable through the index.
+  </Accordion>
+  <Accordion title="Corrections (max 5)">
+    Retrieval mistakes to avoid repeating.
+
+    If Claude misidentifies a relevant article — for example, consistently skipping `concepts/tau-pet-imaging.md` when answering tracer questions — and you correct it, that correction is recorded. On future queries, Claude is explicitly directed away from the wrong pattern.
+
+    The 5-correction cap keeps this section focused on high-impact mistakes. Minor misses are not recorded.
+  </Accordion>
+</AccordionGroup>
+
+## Token savings
+
+Without the agent, every query scans the full index and reads 6–8 candidate articles. With the agent, Claude reads it first (~225–1,000 tokens depending on vault size) and then jumps to the 2–3 articles most likely to answer — skipping the full index scan for familiar query types.
+
+| Vault size | Agent read cost | Savings per query | Net savings per query |
+|:-----------|:----------------|:-----------------|:----------------------|
+| 3 sources | ~225 tokens | ~500 tokens | ~275 tokens |
+| 8 sources | ~600 tokens | ~2,500 tokens | ~1,900 tokens |
+| 15 sources | ~1,000 tokens | ~4,450 tokens | ~3,450 tokens |
+
+Savings compound: a vault you query frequently benefits more than one you query occasionally, because the agent has more patterns to learn.
+
+## Cold start
+
+The agent is not activated until both thresholds are met:
+
+- 3 or more queries have been run in the vault
+- 5 or more sources have been compiled
+
+Below these thresholds, Claude falls back to a standard index scan. The agent file may exist but will not be read.
+
+## Update schedule
+
+Claude updates `agent.md` automatically in two situations:
+
+- **After a session with 3+ queries** — query patterns and source signals are reinforced or added
+- **After every compile** — source signals are updated to reflect newly compiled articles
+
+You do not need to trigger updates manually.
+
+## Exponential decay
+
+Every 20 queries, hit counts in the agent file are halved. This means recent patterns outweigh old ones — if your vault's focus shifts, the agent adjusts within a few dozen queries rather than holding onto stale patterns indefinitely.
+
+## Size limit
+
+The agent file has a hard ceiling of 6,000 characters (~1,000 tokens maximum read cost). When the file approaches this limit, lower-signal entries are pruned to make room for newer ones.
+
+## Resetting the agent
+
+<Tip>
+  Reset the agent when your vault's focus changes significantly — for example, if you start using a vault built around one research area for a different project, or after a major restructuring of your concept graph. Stale patterns from a prior focus will reduce retrieval quality rather than improve it.
+</Tip>
+
+```bash
+/knowledge-vault:agent-reset
+```
+
+This clears all learned sections — Concept Clusters, Query Patterns, Source Signals, and Corrections — and resets the agent to cold-start state. The vault contents are unchanged; only the learned retrieval intelligence is cleared.
+
+The agent will rebuild automatically as you run new queries.

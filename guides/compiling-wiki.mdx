@@ -1,0 +1,100 @@
+---
+title: "Compiling your wiki"
+description: "Turn ingested sources into cross-referenced wiki articles"
+---
+
+Compilation transforms raw ingested sources into a structured wiki. Each run produces source summaries, concept articles with cross-references, and a master index — all maintained by Claude.
+
+<Note>
+  Claude maintains all wiki content. You browse and query, but you should not edit concept articles or summaries directly. Editing them by hand can cause inconsistencies between articles and the index. Use `/knowledge-vault:cleanup` to fix any issues.
+</Note>
+
+## Running a compile
+
+To compile all pending sources:
+
+```bash
+/knowledge-vault:compile
+```
+
+To compile a single source by its slug:
+
+```bash
+/knowledge-vault:compile tau-pet-imaging-review
+```
+
+After a successful compile:
+
+```
+Compiled 3 sources. Extracted 7 concepts:
+tau-pet-imaging, neurodegeneration, alzheimers-disease, tau-tracers,
+subcortical-tau, longitudinal-imaging, amyloid-tau-interaction
+```
+
+Run `/knowledge-vault:lint` after compiling to check vault health. It runs 8 checks covering contradictions, stale articles, missing concepts, orphaned articles, and more.
+
+## How batch mode works
+
+When two or more sources are pending, compilation runs in two phases:
+
+**Plan phase** — Claude reads all pending raw sources, identifies every concept to create or update, and builds a merged plan. If sources A and B both touch concept X, those updates are grouped together in the plan.
+
+**Execute phase** — Claude processes each unique concept exactly once across all sources. Summaries are written first, then concept articles — each read and written once, never re-processed for a different source in the same batch.
+
+This means compilation scales cleanly: a 10-source batch is more efficient than running single-source compiles 10 times.
+
+## Output structure
+
+| Path | Description |
+|:-----|:------------|
+| `wiki/summaries/<slug>.md` | 200–500 word summary per source |
+| `wiki/concepts/<concept>.md` | One article per concept, with sources and cross-references |
+| `wiki/index.md` | Master routing index — one line per entry |
+
+### Summary frontmatter
+
+```yaml
+---
+title: "Summary: Original Title"
+source_file: "raw/the-slug.md"
+source_type: paper
+compiled: "2024-03-15T10:30:00Z"
+concepts_extracted: [concept-a, concept-b]
+word_count: 350
+---
+```
+
+### Concept frontmatter
+
+```yaml
+---
+title: "Concept Name"
+aliases: [alt-name, alternate-term]
+created: "2024-03-15T10:30:00Z"
+updated: "2024-03-15T10:30:00Z"
+sources: [source-slug-one, source-slug-two]
+related: [other-concept, linked-concept]
+---
+```
+
+Concept articles use `[[wikilinks]]` throughout their body to link to related articles. These wikilinks are what power the graph view in Obsidian.
+
+## Writing quality
+
+Articles are written to a strict standard — factual, precise, no editorializing.
+
+**Rules:**
+- **Tone**: Flat, factual, Wikipedia-style. Let data imply significance.
+- **Avoid**: Peacock words ("groundbreaking", "revolutionary"), editorial voice ("interestingly"), rhetorical questions
+- **Do**: One claim per sentence. Short sentences. Replace adjectives with specifics — numbers, dates, methods.
+- **Max 2 direct quotes** per article — choose the most impactful
+
+## Quality safeguards
+
+Claude applies three safeguards during every compilation:
+
+- **Anti-cramming**: If a concept article develops 3 or more distinct sub-topics, it is split into separate articles rather than cramming everything in.
+- **Anti-thinning**: Every article must have real substance. Stubs with two vague sentences are treated as failures and fleshed out.
+- **Quality checkpoints**: Every 5 compiled sources, Claude audits the 3 most-updated articles for coherence before continuing.
+
+If articles drift over time — diary-style accumulation, bloated entries, broken links — run `/knowledge-vault:cleanup` to audit and restructure the full wiki in one pass.

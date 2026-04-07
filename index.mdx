@@ -1,97 +1,81 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: Knowledge Vault
+description: A Claude Code plugin that turns any project directory into a structured, LLM-powered knowledge base with batch academic collection and Obsidian-compatible browsing.
 ---
 
-## Setting up
+Knowledge Vault is a [Claude Code](https://docs.anthropic.com/en/docs/claude-code) plugin that transforms any project directory into a structured knowledge base. Collect from academic databases, compile a wiki with cross-referenced concepts, query with compounding knowledge, and browse the result in Obsidian — all without leaving your terminal.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get your first vault running in under five minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Installation" icon="download" href="/installation">
+    Install the plugin from the Claude Code marketplace
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Academic Collection" icon="graduation-cap" href="/guides/collecting-sources">
+    Search PubMed, arXiv, Consensus, and 14+ databases in one command
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Command Reference" icon="terminal" href="/reference/commands">
+    Full reference for all `/knowledge-vault:*` commands
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## How it works
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Install the plugin">
+    Add the marketplace and install Knowledge Vault in Claude Code — no API keys required:
+    ```bash
+    /plugin marketplace add psypeal/claude-knowledge-vault
+    /plugin install knowledge-vault@claude-knowledge-vault
+    /reload-plugins
+    ```
+  </Step>
+  <Step title="Initialize a vault">
+    In any project directory, run:
+    ```bash
+    /knowledge-vault:init
+    ```
+    Claude interviews you about your domain and saves preferences to `.vault/preferences.md`.
+  </Step>
+  <Step title="Collect and compile">
+    Search academic databases and compile your first wiki articles:
+    ```bash
+    /knowledge-vault:collect attention mechanisms --since 2023
+    /knowledge-vault:compile
+    ```
+  </Step>
+  <Step title="Query your knowledge">
+    Ask questions grounded in your vault:
+    ```bash
+    /knowledge-vault:query What are the key differences between attention mechanisms?
+    ```
+  </Step>
+</Steps>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Key features
 
-## Need inspiration?
+<CardGroup cols={2}>
+  <Card title="5 research databases" icon="database">
+    PubMed, arXiv, Scholar Gateway, Consensus, and Paper Search (14 databases) — searched in parallel
+  </Card>
+  <Card title="Compounding knowledge" icon="chart-line">
+    Every query can strengthen the concept graph with new evidence-backed connections
+  </Card>
+  <Card title="Smart retrieval agent" icon="brain">
+    Learns your query patterns and reduces token cost per query as your vault grows
+  </Card>
+  <Card title="Obsidian-ready" icon="eye">
+    Open `.vault/` directly in Obsidian for graph view, backlinks, and full-text search
+  </Card>
+  <Card title="8-check lint system" icon="shield-check">
+    Detect contradictions, orphaned articles, stale content, and missing concepts
+  </Card>
+  <Card title="Zero configuration" icon="plug">
+    No API keys, no dependencies — installs from the Claude Code plugin marketplace
+  </Card>
+</CardGroup>
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Note>
+  Knowledge Vault requires [Claude Code](https://docs.anthropic.com/en/docs/claude-code) v2.0+. Python 3 must be available for helper scripts. All other dependencies (arXiv, Paper Search MCP servers) are optional.
+</Note>

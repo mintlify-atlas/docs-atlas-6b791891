@@ -1,0 +1,64 @@
+---
+title: "Querying your knowledge"
+description: "Ask grounded questions and retrieve answers from your vault"
+---
+
+Use `/knowledge-vault:query` to ask questions grounded in your vault. Claude reads the relevant parts of the wiki and answers with citations to source articles.
+
+## Running a query
+
+```bash
+/knowledge-vault:query What is the current evidence for second-generation tau tracers?
+```
+
+```
+Based on the vault: Second-generation tau PET tracers (e.g., [18F]MK-6240,
+[18F]PI-2620) show improved off-target binding profiles compared to
+first-generation [18F]AV-1451. Three vault sources report higher specificity
+for neurofibrillary tau in Braak stages III-IV...
+Sources: [[tau-tracers]], [[tau-pet-imaging]]
+```
+
+Citations appear as `[[wikilinks]]` linking directly to the concept articles that backed the answer.
+
+## 3-tier routing
+
+Queries stay efficient at any vault size. Claude never loads everything — it reads the index, picks what is relevant, and drills down only when needed.
+
+```
+Tier 1  ─────  wiki/index.md           Always read first (one line per entry)
+                    │
+Tier 2  ─────  summaries/ + concepts/  Read relevant matches (200-500 words each)
+                    │
+Tier 3  ─────  raw/                    Full source text (only when depth needed)
+```
+
+For most queries, Tier 2 is enough. Tier 3 is only accessed when summaries lack the detail needed to answer.
+
+## Compounding knowledge
+
+Every query can make the vault smarter. When you ask a question, Claude classifies the answer and decides whether to file it to `wiki/outputs/`.
+
+| Class | When | What happens |
+|:------|:-----|:-------------|
+| **Synthesize** | Answer connects 2+ sources and reveals a new relationship | Filed to `wiki/outputs/` and the concept graph is updated in both directions |
+| **Record** | Substantial analysis but no new connections | Filed to `wiki/outputs/` for future reference |
+| **Skip** | Simple lookup or already answered | Answers only — nothing filed |
+
+This keeps the concept graph clean and high-signal. Shallow lookups pass through without adding noise. Deep synthesis queries strengthen it.
+
+See [Compounding knowledge](/guides/compounding-knowledge) for details on connection strength, deduplication, and graph density limits.
+
+## Explicit filing
+
+<Tip>
+  If Claude classifies a response as Skip but you want to save it, say "file it" or "save this". Claude writes the answer to `wiki/outputs/` and updates the index.
+</Tip>
+
+Explicit filing is useful for saving one-off analysis, formatted summaries, or answers you know you will want to reference later.
+
+## Agent pre-routing
+
+Once your vault has 5 or more compiled sources and you have run 3 or more queries, Claude reads `.vault/agent.md` before the index on each query. The agent file tracks which concept clusters, query patterns, and sources have been most useful — letting Claude jump directly to the 2–3 articles most likely to answer, rather than scanning the full index.
+
+See [Smart agent](/guides/smart-agent) for how the agent learns and how to reset it.

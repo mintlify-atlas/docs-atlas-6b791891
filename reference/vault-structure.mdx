@@ -1,0 +1,135 @@
+---
+title: Vault structure
+description: Directory layout and file formats used by the .vault/ directory
+---
+
+After running `/knowledge-vault:init` and ingesting sources, your project will contain a `.vault/` directory with the following layout:
+
+```text
+your-project/
+  .vault/
+  ├── preferences.md       User preferences (interview-generated)
+  ├── agent.md             Learned retrieval intelligence (auto-maintained)
+  ├── sources.json         Configured research MCP servers
+  ├── Clippings/           Obsidian Web Clipper default folder
+  ├── raw/                 Ingested sources with YAML frontmatter
+  │   ├── .manifest.json   Source registry
+  │   └── arxiv-papers/    arXiv PDFs (if arXiv server configured)
+  ├── wiki/
+  │   ├── index.md         Master routing index
+  │   ├── _backlinks.json  Reverse link index
+  │   ├── concepts/        One article per topic
+  │   ├── summaries/       One summary per source
+  │   ├── outputs/         Query results and lint reports
+  │   └── .state.json      Compilation and lint state
+  └── templates/           Frontmatter skeletons
+```
+
+<Note>
+  The `.vault/` directory is project-scoped. Each project gets its own independent vault. Open `.vault/` directly in Obsidian as a vault — zero additional configuration needed.
+</Note>
+
+## Key files
+
+| File / Directory | Purpose |
+|:-----------------|:--------|
+| `preferences.md` | Domain, source priorities, compilation rules — read at the start of every vault operation |
+| `agent.md` | Learned query patterns, concept clusters, source signals — auto-updated after queries and compiles |
+| `sources.json` | Which MCP research servers are configured and enabled for `/knowledge-vault:collect` |
+| `Clippings/` | Obsidian Web Clipper drop zone — files here are processed by `/knowledge-vault:process` |
+| `raw/` | All ingested sources as markdown files with YAML frontmatter |
+| `raw/.manifest.json` | Source registry tracking slug, title, type, and `compiled: true/false` for each source |
+| `wiki/index.md` | One-line entry per source and concept — the first thing Claude reads for every query |
+| `wiki/_backlinks.json` | Reverse link index used by lint checks and concept connectivity analysis |
+| `wiki/concepts/` | One markdown article per concept, cross-linked with `[[wikilinks]]` |
+| `wiki/summaries/` | One 200–500 word summary per ingested source |
+| `wiki/outputs/` | Filed query answers and lint reports |
+| `wiki/.state.json` | Tracks concept count, last compile, and lint state |
+| `templates/` | YAML frontmatter skeletons applied when ingesting new sources |
+
+## File formats
+
+### Raw source file (`raw/<slug>.md`)
+
+Every ingested source gets a file in `raw/` with this frontmatter:
+
+```yaml
+---
+title: "Source Title"
+source: "https://doi.org/..."
+type: paper
+ingested: "2024-01-15T10:30:00Z"
+tags: [neuroscience, tau-pet]
+compiled: false
+---
+```
+
+For sources over 1000 words, the body is a structured extraction:
+
+```markdown
+## Metadata
+- Authors: Smith et al.
+- Journal/Source: Nature Neuroscience
+- Year: 2024
+- DOI: 10.1038/...
+
+## Abstract
+[Original abstract, 200–300 words]
+
+## Key Findings
+[Claude-extracted bullet points, 200–400 words]
+
+## Methods
+[Brief methodology summary, 100–200 words]
+
+## Quantitative Data
+[Key statistics: HRs, CIs, p-values, sample sizes, effect sizes]
+```
+
+### Summary file (`wiki/summaries/<slug>.md`)
+
+```yaml
+---
+title: "Summary: Original Title"
+source_file: "raw/the-slug.md"
+source_type: paper
+compiled: "2024-01-15T10:35:00Z"
+concepts_extracted: [concept-a, concept-b]
+word_count: 350
+---
+```
+
+### Concept article (`wiki/concepts/<concept>.md`)
+
+```yaml
+---
+title: "Concept Name"
+aliases: [alt-name, alternative-term]
+created: "2024-01-15T10:35:00Z"
+updated: "2024-01-15T10:35:00Z"
+sources: [source-slug-a, source-slug-b]
+related: [other-concept, linked-concept]
+---
+```
+
+The body is written in Wikipedia-style prose, with `[[wikilinks]]` connecting related concepts.
+
+### `.manifest.json`
+
+Tracks every ingested source:
+
+```json
+{
+  "sources": [
+    {
+      "slug": "tau-pet-imaging-review",
+      "title": "Tau PET imaging in early Alzheimer's disease",
+      "file": "tau-pet-imaging-review.md",
+      "type": "paper",
+      "ingested": "2024-01-15T10:30:00Z",
+      "compiled": true,
+      "tags": ["neuroscience", "tau"]
+    }
+  ]
+}
+```
